@@ -324,6 +324,16 @@ async function printSheet(){
   const value=(el.type==='number'||['F','G','H','I'].includes(key))?(el.value===''?'':Number(el.value)):el.value;
   if(row[key]!==value)change(el);
  });
+ // Capturer aussi les notations des quatre années de projection affichées.
+ // Elles ne sont pas des champs data-key et doivent être intégrées au PDF.
+ document.querySelectorAll('#projection select[onchange^="futureNote"]').forEach(el=>{
+  const match=el.getAttribute('onchange').match(/futureNote\\(this,(\\d+)\\)/);
+  if(!match)return;
+  const index=Number(match[1]),rows=state[active]?.rows,row=rows?.[index];
+  if(!row)return;
+  const value=el.value===''?'':Number(el.value);
+  if(row.F!==value){const old=row.F;row.F=value;propagateNotation(rows,index,'F',old);}
+ });
  const agent=state[active];rebuildLevels(agent.rows,SEED[active].rows[0].J);save();if(!storageOK){alert('Enregistrement indisponible : exportez une sauvegarde avant le PDF.');return;}
  if(calculate(agent.rows[selected]).error){alert('Complétez la simulation avant de télécharger son PDF.');return;}
  const simulation=selectedPDFSimulation(agent,selected),name='compte-points-bs-'+agent.name.toLowerCase()+'-'+simulation.rows[0].year+'.pdf';
