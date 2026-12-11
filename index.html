@@ -316,6 +316,14 @@ function showPDFLinks(ready,url,openURL,name){
  ready.append(document.createTextNode('Votre PDF : '),save,document.createTextNode(' · '),open);save.click();return true;
 }
 async function printSheet(){
+ // Synchroniser les champs encore en cours de saisie avant de figer le PDF.
+ document.querySelectorAll('#detail [data-key]').forEach(el=>{
+  if(el.disabled||!el.isConnected)return;
+  const row=state[active]?.rows[selected],key=el.dataset.key;
+  if(!row||key==='J')return;
+  const value=(el.type==='number'||['F','G','H','I'].includes(key))?(el.value===''?'':Number(el.value)):el.value;
+  if(row[key]!==value)change(el);
+ });
  const agent=state[active];rebuildLevels(agent.rows,SEED[active].rows[0].J);save();if(!storageOK){alert('Enregistrement indisponible : exportez une sauvegarde avant le PDF.');return;}
  if(calculate(agent.rows[selected]).error){alert('Complétez la simulation avant de télécharger son PDF.');return;}
  const simulation=selectedPDFSimulation(agent,selected),name='compte-points-bs-'+agent.name.toLowerCase()+'-'+simulation.rows[0].year+'.pdf';
@@ -323,12 +331,7 @@ async function printSheet(){
  const button=document.querySelector('.simple-heading button');if(button){button.disabled=true;button.textContent='PDF…';}
  let timeout;
  try{
-  const location=window.location;
-  if(['http:','https:'].includes(location.protocol)&&(/\.chatgpt\.site$/.test(location.hostname)||['127.0.0.1','localhost'].includes(location.hostname))){
-   const url=httpPDFURL(simulation,location.href),open=httpPDFURL(simulation,location.href,true);
-   if(!showPDFLinks(ready,url,open,name))window.location.assign(url);
-   return;
-  }
+  // Toujours générer le PDF dans le navigateur à partir de l'état actuel.
   const bytes=await Promise.race([createAgentPDF(simulation,PRINT_TEMPLATES[agent.name]),new Promise((resolve,reject)=>{timeout=setTimeout(()=>reject(new Error('PDF timeout')),20000)})]);
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
   if(!showPDFLinks(ready,url,url,name))download(name,bytes,'application/pdf');
