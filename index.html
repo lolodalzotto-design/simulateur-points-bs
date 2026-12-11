@@ -344,7 +344,7 @@ async function printSheet(){
   // Toujours générer le PDF dans le navigateur à partir de l'état actuel.
   const bytes=await Promise.race([createAgentPDF(simulation,PRINT_TEMPLATES[agent.name]),new Promise((resolve,reject)=>{timeout=setTimeout(()=>reject(new Error('PDF timeout')),20000)})]);
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
-  if(!showPDFLinks(ready,url,url,name))download(name,bytes,'application/pdf');
+  const link=document.createElement('a');link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),600000);
  }
  catch(error){if(ready){ready.hidden=false;ready.textContent='Le PDF n’a pas pu être créé. Actualisez la page puis réessayez.';}else alert('Le PDF n’a pas pu être créé. Actualisez la page puis réessayez.');}
