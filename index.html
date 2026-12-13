@@ -300,7 +300,11 @@ async function createAgentPDF(agent,template){
 }
 function selectedPDFSimulation(agent,index){
  const selected=agent.rows[index];
- const visibleYears=[...document.querySelectorAll('#projection .future-row select')].map(el=>{const m=el.getAttribute('onchange')?.match(/futureNote\(this,(\d+)\)/);return m?Number(m[1]):-1;}).filter(i=>i>=0); const rows=selected.variant?[selected]:[selected,...(visibleYears.length?visibleYears.map(i=>agent.rows[i]):agent.rows.filter(row=>!row.variant&&row.year>selected.year).slice(0,4))];
+ const visibleYears=[...document.querySelectorAll('#projection .future-row select')].map(el=>{const m=el.getAttribute('onchange')?.match(/futureNote\(this,(\d+)\)/);return m?Number(m[1]):-1;}).filter(i=>i>=0); const fixed=SEED[active]?.rows?.[0];
+ const projections=selected.variant?[selected]:[selected,...(visibleYears.length?visibleYears.map(i=>agent.rows[i]):agent.rows.filter(row=>!row.variant&&row.year>selected.year).slice(0,4))];
+ // La première ligne du tableau d'origine reste inchangée ; les lignes suivantes
+ // correspondent à la simulation actuelle puis aux notations projetées choisies.
+ const rows=fixed?[JSON.parse(JSON.stringify(fixed)),...projections]:projections;
  return JSON.parse(JSON.stringify({name:agent.name,rows}));
 }
 function httpPDFURL(simulation,base,inline=false){
